@@ -3669,13 +3669,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // Show current mode first
     const rows = currentMode === 'wholesale' ? wsRow + novRow : novRow + wsRow;
 
-    // Transparency: the two MAOs use separate rehab buckets — flag when the scopes differ and offer a one-click copy
+    // Each row shows its own rehab cost. Offer a copy action when the amounts differ.
     const otherMode = currentMode === 'wholesale' ? 'novation' : 'wholesale';
     const currentModeLabel = currentMode === 'wholesale' ? 'Wholesale' : 'Novation';
     const otherModeLabel = otherMode === 'wholesale' ? 'Wholesale' : 'Novation';
     const scopeNote = c.wsRepair !== c.novRepair ? `
         <div class="compare-scope-note" style="font-size: 10px; color: #B8BCC4;">
-          Rehab scopes differ · Wholesale ${fmt(c.wsRepair)} vs Novation ${fmt(c.novRepair)}
           <button type="button" onclick="mirrorRehab('${currentMode}', '${otherMode}')" style="background: none; border: none; padding: 0; color: var(--atlas-gold); font: inherit; text-decoration: underline; cursor: pointer;">Copy ${currentModeLabel} scope to ${otherModeLabel}</button>
         </div>` : '';
 
