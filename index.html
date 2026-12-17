@@ -734,8 +734,44 @@
   }
   .equity-callout.good .val { color: var(--good); }
   .equity-callout .sub { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+
+  /* Purchase screens use the same neutral inset as the offer summary. */
+  #rental-equity-callout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 18px;
+    margin-top: 16px;
+    padding: 18px;
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+  }
+  #rental-equity-callout .eyebrow {
+    margin: 0;
+    font: 600 14px/1.4 var(--body);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--ink);
+  }
+  #rental-equity-callout .val {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    font: 600 28px/1.14 var(--body);
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+    color: var(--atlas-red);
+  }
+  #rental-equity-callout.good .val { color: var(--ink); }
+  #rental-equity-callout .sub { margin: 0; }
   .warn-chip { display:flex; align-items:flex-start; gap:8px; margin-top:12px; padding:9px 12px; background: var(--atlas-gold-soft); border:1px solid var(--atlas-cream-dark); border-left:3px solid var(--atlas-gold); border-radius:6px; font-size:12px; color: var(--atlas-gold-dark); line-height:1.4; }
   .warn-chip.danger { background: var(--atlas-red-soft); border-color: var(--atlas-red-line); border-left-color: var(--atlas-red); color: var(--atlas-red-dark); }
+  .preview-card .warn-chip {
+    border-radius: 12px;
+    border-left: 1px solid var(--atlas-cream-dark);
+    padding: 11px 12px;
+  }
+  .preview-card .warn-chip.danger { border-color: var(--atlas-red-line); }
 
   /* ============ OFFER CALLOUT (wholesale/novation) ============ */
   .offer-callout {
@@ -837,51 +873,52 @@
     color: var(--ink);
   }
 
-  /* ============ ATLAS FEE TOGGLE (rental) ============ */
+  /* ============ ATLAS FEE TOGGLE (BRRRR and Rental Hold) ============ */
   .fee-toggle-row {
     margin-top: 18px;
-    padding: 14px 18px;
-    background: var(--atlas-gold-soft);
-    border: 1px solid var(--atlas-cream-dark);
-    border-radius: 8px;
-    display: flex;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 140px;
     align-items: center;
-    gap: 14px;
-    transition: all 0.15s;
-    flex-wrap: wrap;
+    gap: 12px;
+    cursor: pointer;
   }
-  .fee-toggle-row.on { border-color: var(--atlas-gold); }
+  .fee-toggle-row > div { min-width: 0 !important; }
   .fee-toggle-row input[type="checkbox"] {
     width: 18px; height: 18px;
-    accent-color: var(--atlas-gold-dark);
+    accent-color: var(--atlas-red);
     cursor: pointer;
   }
   .fee-toggle-label {
-    font-family: var(--display);
-    font-weight: 600;
-    color: var(--atlas-gold-dark);
-    font-size: 13px;
-    flex: 1;
+    font: 600 14px/1.4 var(--body);
+    color: var(--ink);
   }
   .fee-toggle-sub {
-    font-weight: 400;
     color: var(--ink-3);
-    font-size: 11px;
-    margin-top: 2px;
-    font-style: italic;
+    font-size: 12px;
+    margin-top: 3px;
   }
-  .fee-toggle-amount {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .fee-toggle-amount .input-money { width: 130px; }
   .fee-toggle-amount .input-money input {
-    padding: 6px 10px 6px 22px;
-    font-size: 13px;
-    font-family: var(--display);
     font-weight: 600;
-    color: var(--atlas-gold-dark);
+    text-align: right;
+  }
+  .fee-toggle-amount .input-money input:disabled {
+    cursor: not-allowed;
+    color: var(--ink-3);
+    background: var(--surface-alt);
+    border-color: var(--edge);
+  }
+  @media (max-width: 640px) {
+    .fee-toggle-row, #rental-equity-callout { padding: 14px; }
+    .fee-toggle-row { grid-template-columns: 18px minmax(0, 1fr); gap: 12px 10px; }
+    .fee-toggle-row input[type="checkbox"] { align-self: start; margin-top: 1px; }
+    .fee-toggle-amount { grid-column: 2; }
+    .fee-toggle-amount .input-money input { text-align: left; }
+    #rental-equity-callout { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    #rental-equity-callout .val { grid-column: 1; grid-row: 2; }
   }
 
   /* ============ NAV ============ */
