@@ -304,7 +304,7 @@
     border: none;
     border-radius: 7px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s;
     font-family: var(--display);
     font-weight: 600;
     color: var(--ink-3);
@@ -313,11 +313,7 @@
   .step-btn:hover:not(.active):not(.done) { color: var(--atlas-red); }
   .step-btn.done { color: var(--ink); }
   .step-btn.done .step-icon { color: var(--atlas-red); }
-  .step-btn.active {
-    background: var(--surface);
-    color: var(--atlas-red);
-    box-shadow: 0 1px 3px rgba(15,20,25,0.08), 0 0 0 0.5px var(--rule-strong);
-  }
+  .step-btn.active { color: var(--atlas-red); }
   .step-btn.active .step-icon { color: var(--atlas-red); }
   .step-icon {
     width: 18px; height: 18px;
@@ -336,6 +332,30 @@
     margin-top: 2px;
   }
   .step-btn.active .step-kicker { color: var(--atlas-gold-dark); }
+  /* Let the existing white tile move behind stationary icons and labels. */
+  .stepper, .cf-seg {
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stepper > button, .cf-seg > button { overflow: visible; }
+  .stepper > button.active, .cf-seg > button.active { cursor: grab; touch-action: pan-y pinch-zoom; }
+  :is(.stepper,.cf-seg)[data-dragging], :is(.stepper,.cf-seg)[data-dragging] button,
+  :is(.stepper,.cf-seg) button.active:active { cursor: grabbing; }
+  .slide-tile {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--surface);
+    transform-origin: top left;
+  }
+  .step-btn .slide-tile { box-shadow: inset 0 -2px var(--atlas-red); }
+  .cf-seg-btn .slide-tile { inset: -1px; border: 1px solid var(--atlas-red); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  @media (forced-colors: active) {
+    .slide-tile { border: 2px solid Highlight; }
+  }
   @media (max-width: 720px) {
     .step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .step-btn { min-height: 44px; }
@@ -1483,9 +1503,9 @@
 
   /* ===================== CREATIVE FINANCE ===================== */
   .cf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; background: var(--surface-alt); padding: 5px; border-radius: 10px; margin-bottom: 22px; }
-  .cf-seg-btn { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 12px 14px; border: 1px solid transparent; border-radius: 7px; background: transparent; cursor: pointer; transition: all .15s; font-family: var(--display); color: var(--ink-3); }
-  .cf-seg-btn:hover { background: var(--surface); color: var(--ink-2); }
-  .cf-seg-btn.active { background: var(--surface); border-color: var(--atlas-red); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .cf-seg-btn { position: relative; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 12px 14px; border: 1px solid transparent; border-radius: 7px; background: transparent; cursor: pointer; transition: color .15s; font-family: var(--display); color: var(--ink-3); }
+  .cf-seg:not([data-dragging]) .cf-seg-btn:hover:not(.active) { background: var(--surface); color: var(--ink-2); }
+  .cf-seg-btn.active { color: var(--ink); }
   .cf-seg-label { font-size: 14px; font-weight: 600; letter-spacing: .01em; }
   .cf-seg-btn.active .cf-seg-label { color: var(--atlas-red); }
   .cf-seg-sub { font-family: var(--body); font-size: 11px; font-weight: 400; color: var(--ink-4); }
@@ -1506,6 +1526,7 @@
   .cf-chk input { width:15px; height:15px; accent-color:var(--atlas-red); cursor:pointer; margin:0; }
   @media (max-width: 720px) {
     .cf-seg { grid-auto-flow: row; }
+    .cf-seg > button.active { touch-action: pan-x pinch-zoom; }
     .cf-seg-btn { align-items: center; text-align: center; }
     .cf-cmp { grid-template-columns: 1fr; }
   }
@@ -1548,7 +1569,6 @@
   .sidebar-rehab-row .name .rate-input-wrap { flex-wrap: wrap; }
   .sidebar-rehab-row .name .rate-input-wrap.money::before { top: 7px; }
   .field-hint, .sidebar-rehab-footer, .key-metric-sub { font-size: 12px; font-style: normal; }
-  .step-btn.active { box-shadow: inset 0 -2px var(--atlas-red); }
   @media screen and (max-width: 1080px) {
     .key-metric { padding: 16px; }
     .key-metric-val { font-size: 22px; }
@@ -2320,7 +2340,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const glide = document.createElement('div');
     glide.className = 'mode-glide';
     glide.setAttribute('aria-hidden', 'true');
-    let drag = null;
     for (const button of buttons) {
       const copy = document.createElement('div');
       copy.className = 'mode-copy';
@@ -2342,13 +2361,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function align(animate) {
-      drag = null;
-      group.removeAttribute('data-dragging');
+      stopDrag();
       const active = group.querySelector('.mode-btn.active');
       if (!active) return;
       glide.toggleAttribute('data-ready', animate && !!glide.style.clipPath);
       paint(glide.getBoundingClientRect(), active.getBoundingClientRect());
     }
+    const stopDrag = bindSlideGestures(group, glide, paint, () => align(true));
     const resize = () => align(false);
     if (window.ResizeObserver) {
       const observer = new ResizeObserver(resize);
@@ -2358,53 +2377,131 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       window.addEventListener('resize', resize);
     }
 
+    return align;
+  }
+
+  // Shared input handling for Exit Strategy, Steps and Creative Finance.
+  // Buttons may be replaced when a step changes. Resolve them for each gesture.
+  function bindSlideGestures(group, track, paint, snapBack) {
+    let drag = null;
+    const options = () => Array.from(group.querySelectorAll(':scope > button'));
+    function stopDrag() {
+      drag = null;
+      group.removeAttribute('data-dragging');
+    }
     function select(button) {
       button.focus({preventScroll:true});
-      button.click();
+      if (!button.classList.contains('active')) button.click();
     }
     group.addEventListener('keydown', event => {
-      if (drag) align(true);
+      if (drag) { stopDrag(); snapBack(); }
+      const buttons = options();
       const i = buttons.indexOf(event.target);
       if (i < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
       const n = buttons.length;
-      const next = { ArrowLeft:(i+n-1)%n, ArrowRight:(i+1)%n, Home:0, End:n-1 }[event.key];
+      const keys = { ArrowLeft:(i+n-1)%n, ArrowRight:(i+1)%n, Home:0, End:n-1 };
+      if (group.classList.contains('cf-seg')) {
+        keys.ArrowUp = keys.ArrowLeft;
+        keys.ArrowDown = keys.ArrowRight;
+      }
+      const next = keys[event.key];
       if (next === undefined) return;
       event.preventDefault();
       select(buttons[next]);
     });
 
-    // Capture on the group to avoid a second click on the original strategy.
+    // Capture on the group to avoid a second click on the original option.
     // Dragging previews the position only. Drop commits one change at most.
     group.addEventListener('pointerdown', event => {
-      if (drag || !event.isPrimary || event.button !== 0 || !event.target.closest('.mode-btn.active')) return;
+      if (drag || !event.isPrimary || event.button !== 0 || !event.target.closest('button.active')) return;
+      const buttons = options();
+      if (buttons.length < 2) return;
       const boxes = buttons.map(button => button.getBoundingClientRect());
       const origin = boxes[buttons.findIndex(button => button.classList.contains('active'))];
       group.setPointerCapture(event.pointerId);
-      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, boxes, origin, track:glide.getBoundingClientRect()};
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, buttons, boxes, origin, track:track.getBoundingClientRect()};
     });
     group.addEventListener('pointermove', event => {
       if (!drag || drag.id !== event.pointerId) return;
       group.setAttribute('data-dragging', '');
-      paint(drag.track, drag.origin, event.clientX - drag.x, event.clientY - drag.y);
+      paint(drag.track, drag.origin, event.clientX - drag.x, event.clientY - drag.y, drag.boxes);
     });
     group.addEventListener('pointerup', event => {
       if (!drag || drag.id !== event.pointerId) return;
-      const {origin, boxes} = drag;
+      const {origin, boxes, buttons} = drag;
       const x = origin.left + origin.width / 2 + event.clientX - drag.x;
       const y = origin.top + origin.height / 2 + event.clientY - drag.y;
       // On phones choose the row first, then the closest segment in that row.
       const nearest = (list, distance) => list.reduce((a,b) => distance(a) <= distance(b) ? a : b);
       const row = nearest(boxes, box => Math.abs(box.top + box.height / 2 - y));
       const target = nearest(boxes.filter(box => box.top === row.top), box => Math.abs(box.left + box.width / 2 - x));
-      if (target === origin) align(true);
-      else select(buttons[boxes.indexOf(target)]);
+      const button = buttons[boxes.indexOf(target)];
+      stopDrag();
+      if (target === origin || !group.contains(button)) snapBack();
+      else select(button);
     });
     function cancel(event) {
-      if (drag && drag.id === event.pointerId) align(true);
+      if (drag && drag.id === event.pointerId) { stopDrag(); snapBack(); }
     }
     group.addEventListener('pointercancel', cancel);
     group.addEventListener('lostpointercapture', cancel);
-    return align;
+    return stopDrag;
+  }
+
+  // renderStepper and renderStep replace their buttons. Carry the visible
+  // position across that render, including a partial drag or interrupted glide.
+  function readTile(group) {
+    const tile = group?.querySelector('.slide-tile');
+    if (!tile) return null;
+    const rect = tile.getBoundingClientRect();
+    const rail = group.getBoundingClientRect();
+    return { key:group.dataset.slider, x:rect.left-rail.left, y:rect.top-rail.top,
+      width:rect.width, height:rect.height, focus:group.contains(document.activeElement) };
+  }
+
+  function slideHome(group, previous) {
+    const tile = group.querySelector('.slide-tile');
+    if (!tile) return;
+    tile.getAnimations?.().forEach(animation => animation.cancel());
+    tile.style.transform = '';
+    if (!previous || !tile.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const current = readTile(group);
+    if (!current.width || !current.height || !previous.width || !previous.height) return;
+    const dx = previous.x-current.x, dy = previous.y-current.y;
+    if (!dx && !dy && previous.width === current.width && previous.height === current.height) return;
+    const from = 'translate(' + dx + 'px,' + dy + 'px) scale(' +
+      previous.width/current.width + ',' + previous.height/current.height + ')';
+    tile.animate([{transform:from}, {transform:'none'}],
+      {duration:360, easing:'cubic-bezier(.22,.75,.24,1)'});
+  }
+
+  const tileSliders = new WeakMap();
+  function mountTile(group, previous) {
+    if (!group) return;
+    const active = group.querySelector('button.active');
+    if (!active) return;
+    for (const button of group.querySelectorAll('button')) button.tabIndex = button === active ? 0 : -1;
+    const tile = document.createElement('span');
+    tile.className = 'slide-tile';
+    tile.setAttribute('aria-hidden', 'true');
+    active.append(tile);
+    if (previous && previous.key === group.dataset.slider) {
+      slideHome(group, previous);
+      if (previous.focus) active.focus({preventScroll:true});
+    }
+    // The stepper is a persistent nav. Creative Finance renders a new group.
+    if (tileSliders.has(group)) { tileSliders.get(group)(); return; }
+    function preview(track, origin, dx, dy, boxes) {
+      const moving = group.querySelector('.slide-tile');
+      if (!moving) return;
+      moving.getAnimations?.().forEach(animation => animation.cancel());
+      const first = boxes[0], last = boxes[boxes.length-1];
+      const x = Math.max(first.left-origin.left, Math.min(last.right-origin.right, dx));
+      const y = Math.max(first.top-origin.top, Math.min(last.bottom-origin.bottom, dy));
+      moving.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+    const stop = bindSlideGestures(group, group, preview, () => slideHome(group, readTile(group)));
+    tileSliders.set(group, stop);
   }
 
   function setMode(mode) {
@@ -2828,8 +2925,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function renderStepper() {
     const el = document.getElementById('stepper');
     const steps = STEP_CONFIGS[state.mode];
+    const previous = readTile(el);
+    el.dataset.slider = state.mode;
     // Hide the stepper entirely when there's only one step (Wholesale / Novation)
     if (steps.length <= 1) {
+      tileSliders.get(el)?.();
       el.style.display = 'none';
       el.innerHTML = '';
       return;
@@ -2840,12 +2940,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const active = state.step === s.num;
       const done = state.step > s.num;
       const cls = active ? 'step-btn active' : done ? 'step-btn done' : 'step-btn';
-      return `<button class="${cls}"${active ? ' aria-current="step"' : ''} onclick="goToStep(${s.num})">
+      return `<button type="button" class="${cls}"${active ? ' aria-current="step"' : ''} onclick="goToStep(${s.num})">
         ${icons[s.icon]}
         <span class="step-label">${s.label}</span>
         <span class="step-kicker">${s.kicker}</span>
       </button>`;
     }).join('');
+    mountTile(el, previous);
   }
 
   // ============ REHAB LINE-ITEM CARD (shared across modes) ============
@@ -3182,7 +3283,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       tpl = creativeStepHTML();
     }
 
+    const previousSegment = readTile(el.querySelector('.cf-seg'));
     el.innerHTML = tpl;
+    mountTile(el.querySelector('.cf-seg'), previousSegment);
     const formNav = document.getElementById('form-nav');
     if (totalSteps <= 1) {
       formNav.style.display = 'none';
@@ -3674,8 +3777,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return `<div class="section-eyebrow">Step ${pad(state.step)} of ${pad(total)}${label ? ' · ' + label : ''}</div>`;
   }
   function cfSegmentedHTML(stateKey, options, current) {
-    return `<div class="cf-seg">` + options.map(o =>
-      `<button class="cf-seg-btn ${current === o.val ? 'active' : ''}" onclick="update('${stateKey}', '${o.val}')">
+    const label = stateKey === 'cfAcqType' ? 'Acquisition Structure' : 'Show detail for';
+    return `<div class="cf-seg" role="group" aria-label="${label}" data-slider="${stateKey}">` + options.map(o =>
+      `<button type="button" class="cf-seg-btn ${current === o.val ? 'active' : ''}" aria-pressed="${current === o.val}" onclick="update('${stateKey}', '${o.val}')">
          <span class="cf-seg-label">${o.label}</span>
          ${o.sub ? `<span class="cf-seg-sub">${o.sub}</span>` : ''}
        </button>`).join('') + `</div>`;
